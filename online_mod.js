@@ -1,4 +1,4 @@
-//25.10.2026 - Fix
+//06.12.2026 - Fix
 
 (function () {
     'use strict';
@@ -9989,12 +9989,19 @@
       var select_title = '';
       var prefer_http = Lampa.Storage.field('online_mod_prefer_http') === true;
       var prox = component.proxy('cdnvideohub');
+      var host = atob('aHR0cHM6Ly9iMS5sb2Z0ZmlsbTMubGluaw==');
+      var ref = host + '/';
       var user_agent = Utils.baseUserAgent();
+      var headers = Lampa.Platform.is('android') ? {
+        'Origin': host,
+        'Referer': ref,
+        'User-Agent': user_agent
+      } : {};
       var prox_enc = '';
 
       if (prox) {
-        prox_enc += 'param/Origin=/';
-        prox_enc += 'param/Referer=/';
+        prox_enc += 'param/Origin=' + encodeURIComponent(host) + '/';
+        prox_enc += 'param/Referer=' + encodeURIComponent(ref) + '/';
         prox_enc += 'param/User-Agent=' + encodeURIComponent(user_agent) + '/';
       }
 
@@ -10020,7 +10027,8 @@
           return;
         }
 
-        var url = Lampa.Utils.addUrlComponent(embed + atob('cGxheWxpc3Q/cHViPTEyJmFnZ3I9a3A='), 'id=' + kinopoisk_id);
+        var url = Lampa.Utils.addUrlComponent(embed + atob('cGxheWxpc3Q/cHViPTIwNTgmYWdncj1rcA=='), 'id=' + kinopoisk_id);
+        url = Lampa.Utils.addUrlComponent(url, 'inct=true');
         network.clear();
         network.timeout(10000);
         network["native"](component.proxyLink(url, prox, prox_enc), function (json) {
@@ -10029,6 +10037,8 @@
           if (a.status == 500 && !a.responseText || a.status == 0 && a.statusText !== 'timeout') {
             parse(null);
           } else component.empty(network.errorDecode(a, c));
+        }, false, {
+          headers: headers
         });
       };
 
@@ -10115,7 +10125,8 @@
           extract = {
             title_name: json.titleName || json.title_name || select_title,
             items: items,
-            seasons: seasons
+            seasons: seasons,
+            vt: json.vt || ''
           };
           filter();
           append(filtred());
@@ -10294,6 +10305,11 @@
         if (element.stream) return call(element);
         if (!element.data_id) return error();
         var url = embed + 'video/' + element.data_id;
+
+        if (extract && extract.vt) {
+          url = Lampa.Utils.addUrlComponent(url, 'vt=' + extract.vt);
+        }
+
         network.clear();
         network.timeout(10000);
         network["native"](component.proxyLink(url, prox, prox_enc), function (json) {
@@ -10318,6 +10334,8 @@
           } else error();
         }, function (a, c) {
           error();
+        }, false, {
+          headers: headers
         });
       }
       /**
@@ -15467,7 +15485,7 @@
       };
     }
 
-    var mod_version = '25.10.2026';
+    var mod_version = '06.12.2026';
     var isMSX = !!(window.TVXHost || window.TVXManager);
     var isTizen = navigator.userAgent.toLowerCase().indexOf('tizen') !== -1;
     var isIFrame = window.parent !== window;
